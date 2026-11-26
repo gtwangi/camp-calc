@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동계 캠핑 전기·난방 용량 계산기 | 소비전력·차단기·파워뱅크 계산</title>
+  <meta name="description" content="동계 캠핑에서 전기요·팬히터·인덕션 등 동시 사용 시 총 소비전력(W), 전류(A), 차단기 안전율과 파워뱅크(Wh) 사용 가능 시간을 바로 계산하는 무료 웹 계산기입니다." />
+  <meta name="keywords" content="동계캠핑, 캠핑 전기, 소비전력 계산, 파워뱅크 사용시간, 팬히터 전력, 차단기 용량, 캠핑 난방" />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="동계 캠핑 전기·난방 용량 계산기" />
+  <meta property="og:description" content="캠핑장 전기 용량별 총 소비전력·전류·차단기 안전율과 파워뱅크 사용 가능 시간을 한 화면에서 계산하세요." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%BA%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-sub: #162033;
+      --bg-input: #0b1120;
+      --border: #334155;
+      --border-active: #f59e0b;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --safe: #10b981;
+      --warn: #eab308;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 12px 0 24px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 860px) {
+      .layout-grid {
+        grid-template-columns: 1.35fr 1fr;
+        align-items: start;
+      }
+      .sticky-panel {
+        position: sticky;
+        top: 20px;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-step {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    /* 1. 캠핑장 전기 용량 칩 */
+    .capacity-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .capacity-chips {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .chip-btn {
+      min-height: 48px;
+      padding: 10px 8px;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn small {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .chip-btn.active {
+      border-color: var(--border-active);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fff;
+    }
+
+    .chip-btn.active small {
+      color: #fcd34d;
+    }
+
+    .notice-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg-card-sub);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+
+    /* 노지/파워뱅크 설정 */
+    .offgrid-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: none;
+    }
+
+    .offgrid-box.show {
+      display: block;
+    }
+
+    .offgrid-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 16px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* 2. 기기 프리셋 리스트 */
+    .preset-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .btn-reset {
+      min-height: 44px;
+      padding: 0 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--text-sub);
+      color: var(--text-main);
+    }
+
+    .device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .device-item {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .device-item.checked {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    /* 체크하지 않은 기기는 수량·전력·시간 조절줄을 접어 목록을 짧게 유지 */
+    .device-item:not(.checked) .device-controls {
+      display: none;
+    }
+
+    .device-hint {
+      font-size: 0.84rem;
+      color: var(--text-sub);
+      margin: -6px 0 12px;
+    }
+
+    .device-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .device-check-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .device-check-label input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .device-note {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: var(--text-sub);
+    }
+
+    .btn-del {
+      min-width: 44px;
+      min-height: 44px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+
+    .device-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .control-cell label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .control-cell input,
+    .control-cell select {
+      min-height: 44px;
+      padding: 6px 8px;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    /* 직접 입력 폼 */
+    .custom-add-form {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.6fr 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 460px) {
+      .custom-add-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .custom-add-form button {
+        grid-column: span 2;
+      }
+    }
+
+    .btn-add {
+      min-height: 44px;
+      padding: 0 16px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      background: var(--accent-hover);
+    }
+
+    /* 3. 실시간 계산 대시보드 */
+    .status-banner {
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+
+    .status-safe {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .status-warn {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.45);
+      color: #fde047;
+    }
+
+    .status-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: clamp(1rem, 3.6vw, 1.2rem);
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .metric-value.highlight {
+      color: var(--accent);
+    }
+
+    /* 게이지 바 */
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      color: var(--text-sub);
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 22px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--safe);
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .offgrid-result {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: none;
+    }
+
+    .offgrid-result.show {
+      display: block;
+    }
+
+    .offgrid-time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .offgrid-time-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .selected-summary {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .selected-summary h3 {
+      font-size: 0.92rem;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .summary-list {
+      list-style: none;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .summary-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.5);
+    }
+
+    .summary-list li:last-child {
+      border-bottom: none;
+    }
+
+    /* 5. 추천 동계 장비 섹션 */
+    .gear-section {
+      margin-top: 10px;
+    }
+
+    .gear-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .gear-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .gear-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .gear-card {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .gear-emoji {
+      font-size: 2rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .gear-name {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .gear-desc {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+
+    .btn-affiliate {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      width: 100%;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--accent);
+      color: #fcd34d;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-affiliate:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .coupang-disclosure {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+    }
+
+    .tool-footer {
+      margin: 8px 0 24px;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: #64748b;
+    }
+
+    /* 아주 좁은 화면(폴드 커버 화면 등) 보정 */
+    @media (max-width: 400px) {
+      body {
+        padding: 12px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .metrics-grid {
+        gap: 6px;
+      }
+      .metric-box {
+        padding: 10px 4px;
+      }
+      .metric-value {
+        font-size: 1.02rem;
+      }
+      .metric-label {
+        font-size: 0.74rem;
+      }
+      .device-controls {
+        gap: 6px;
+      }
+      .card-title {
+        font-size: 1.02rem;
+      }
+      .badge-step {
+        font-size: 0.76rem;
+        padding: 2px 8px;
+      }
+      header h1 {
+        font-size: 1.28rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⛺ 동계 캠핑 전기·난방 용량 계산기</h1>
+      <p>동시 사용 소비전력(W)·전류(A)와 파워뱅크 사용 시간을 즉시 확인하세요</p>
+    </header>
+
+    <div class="layout-grid">
+      <!-- 좌측 영역: ① 용량 선택 & ② 기기 프리셋 -->
+      <div>
+        <section class="card">
+          <div class="card-title">
+            <span><span class="badge-step">STEP 1</span>캠핑장 전기 용량 선택</span>
+          </div>
+
+          <div class="capacity-chips" id="capacityChips" role="radiogroup" aria-label="캠핑장 전기 용량 선택">
+            <button type="button" role="radio" aria-checked="true" class="chip-btn active" data-cap="600">
+              600W
+              <small>일반 캠핑장</small>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="chip-btn" data-cap="1000">
+              1,000W
+              <small>중용량 사이트</small>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="chip-btn" data-cap="2000">
+              2,000W
+              <small>고용량/글램핑</small>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="chip-btn" data-cap="offgrid">
+              노지/파워뱅크
+              <small>제한 없음</small>
+            </button>
+          </div>
+
+          <div class="notice-box" id="siteNotice">
+            💡 <strong>600W 사이트 주의:</strong> 실제 분전반 차단기는 <strong>220V × 3A(약 660W)</strong> 기준인 곳이 많습니다. 기동 전류를 고려해 80%(480W) 이내로 여유 있게 사용하세요.
+          </div>
+
+          <!-- ④ 노지/파워뱅크 입력 패널 -->
+          <div class="offgrid-box" id="offgridBox">
+            <div class="offgrid-grid">
+              <div class="field-group">
+                <label for="batteryWh">파워뱅크 용량 (Wh)</label>
+                <input type="number" id="batteryWh" min="100" max="20000" step="50" value="1000" />
+              </div>
+              <div class="field-group">
+                <label for="lossRate">인버터·배터리 손실률 (%)</label>
+                <input type="number" id="lossRate" min="0" max="50" step="1" value="15" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span><span class="badge-step">STEP 2</span>사용 기기 선택 및 시간 설정</span>
+            <button type="button" class="btn-reset" id="btnReset">초기화</button>
+          </div>
+          <p class="device-hint">기기를 체크하면 수량·사용 시간을 조절할 수 있어요.</p>
+
+          <div class="device-list" id="deviceList"></div>
+
+          <!-- 직접 입력 항목 추가 -->
+          <form class="custom-add-form" id="customForm">
+            <input type="text" id="customName" placeholder="기기명 (예: 온수매트)" maxlength="24" required />
+            <input type="number" id="customWatt" placeholder="소비전력(W)" min="1" max="5000" required />
+            <button type="submit" class="btn-add">+ 기기 추가</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- 우측 영역: ③ 실시간 계산 결과 (데스크톱 Sticky) -->
+      <div class="sticky-panel">
+        <section class="card">
+          <div class="card-title">
+            <span><span class="badge-step">RESULT</span>실시간 전력·안전 진단</span>
+          </div>
+
+          <div class="status-banner status-safe" id="statusBanner" role="status" aria-live="polite">안전</div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">총 소비전력</div>
+              <div class="metric-value highlight" id="totalWattVal">0W</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">예상 전류(220V)</div>
+              <div class="metric-value" id="totalAmpVal">0.0A</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label" id="thirdMetricLabel">총 적산 전력량</div>
+              <div class="metric-value" id="totalWhVal">0Wh</div>
+            </div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-header">
+              <span id="gaugeTitle">차단기 안전율</span>
+              <strong id="gaugePercentText">0%</strong>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gaugeFill"></div>
+            </div>
+          </div>
+
+          <!-- 노지/파워뱅크 전용 결과 -->
+          <div class="offgrid-result" id="offgridResult">
+            <div class="offgrid-time-row">
+              <span>현재 부하 연속 사용 가능</span>
+              <span class="offgrid-time-val" id="runtimeText">-</span>
+            </div>
+            <div class="offgrid-time-row" style="margin-bottom: 0; font-size: 0.9rem; color: var(--text-sub);">
+              <span>설정한 사용 시간 기준 잔여 배터리</span>
+              <strong id="remainWhText" style="color: #fff;">-</strong>
+            </div>
+          </div>
+
+          <div class="selected-summary">
+            <h3>선택된 기기 요약 (<span id="selectedCount">0</span>개)</h3>
+            <ul class="summary-list" id="summaryList">
+              <li style="color: var(--text-sub);">체크된 기기가 없습니다.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ⑤ 최하단 추천 동계 난방·전력 장비 -->
+    <section class="card gear-section">
+      <div class="card-title">
+        <span>🔥 추천 동계 난방·전력 장비</span>
+      </div>
+      <div class="gear-grid">
+        <article class="gear-card">
+          <div>
+            <div class="gear-emoji">🔥</div>
+            <h3 class="gear-name">저전력 캠핑 팬히터</h3>
+            <p class="gear-desc">600W 캠핑장에서도 차단기 걱정 없이 쓸 수 있는 저전력 모드 지원 팬히터</p>
+          </div>
+          <a href="#" class="btn-affiliate" data-affiliate="placeholder" rel="nofollow sponsored">최저가 확인</a>
+        </article>
+
+        <article class="gear-card">
+          <div>
+            <div class="gear-emoji">🔋</div>
+            <h3 class="gear-name">인산철 대용량 파워뱅크</h3>
+            <p class="gear-desc">동계 노지·차박에서 전기요와 무시동히터를 밤새 안정적으로 돌리는 1,000Wh급 배터리</p>
+          </div>
+          <a href="#" class="btn-affiliate" data-affiliate="placeholder" rel="nofollow sponsored">최저가 확인</a>
+        </article>
+
+        <article class="gear-card">
+          <div>
+            <div class="gear-emoji">🛏️</div>
+            <h3 class="gear-name">캠핑용 12V/220V 전기요</h3>
+            <p class="gear-desc">100W 이하 저소비전력으로 텐트 바닥 냉기를 완벽 차단하는 동계 필수 보온 매트</p>
+          </div>
+          <a href="#" class="btn-affiliate" data-affiliate="placeholder" rel="nofollow sponsored">최저가 확인</a>
+        </article>
+
+        <article class="gear-card">
+          <div>
+            <div class="gear-emoji">🔌</div>
+            <h3 class="gear-name">고용량 과부하 차단 릴선</h3>
+            <p class="gear-desc">누전·과열 자동 차단 기능과 2.5SQ 굵기로 고전력 기기 사용 시 화재를 예방하는 캠핑 릴선</p>
+          </div>
+          <a href="#" class="btn-affiliate" data-affiliate="placeholder" rel="nofollow sponsored">최저가 확인</a>
+        </article>
+      </div>
+      <p class="coupang-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </section>
+
+    <p class="tool-footer">
+      ※ 표시되는 소비전력은 제품·설정·기동 전류에 따라 달라질 수 있는 참고값입니다. 실제 차단기 용량과 사용 환경은 캠핑장 안내를 확인하세요.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "winter_camp_power_calc_v1";
+
+      const DEFAULT_DEVICES = [
+        { id: "blanket_100", name: "전기요 (100W)", note: "1인용·저전력 보온", watt: 100, qty: 1, hours: 8, checked: true, custom: false },
+        { id: "blanket_200", name: "전기요 (200W)", note: "2인용·고출력 난방", watt: 200, qty: 1, hours: 8, checked: false, custom: false },
+        { id: "fan_300", name: "팬히터 (300W)", note: "저전력 모드", watt: 300, qty: 1, hours: 6, checked: false, custom: false },
+        { id: "fan_600", name: "팬히터 (600W)", note: "일반 캠핑장 한계치", watt: 600, qty: 1, hours: 4, checked: false, custom: false },
+        { id: "fan_1200", name: "팬히터 (1,200W)", note: "고출력 난방", watt: 1200, qty: 1, hours: 3, checked: false, custom: false },
+        { id: "shinil_fan", name: "신일 팬히터 (운전 기준)", note: "점화 순간 약 1,200W · 운전 약 600W", watt: 600, qty: 1, hours: 6, checked: false, custom: false },
+        { id: "kettle_800", name: "커피포트 (800W)", note: "캠핑용 저전력 포트", watt: 800, qty: 1, hours: 0.2, checked: false, custom: false },
+        { id: "kettle_1000", name: "커피포트 (1,000W)", note: "일반 전기포트", watt: 1000, qty: 1, hours: 0.2, checked: false, custom: false },
+        { id: "induction_1500", name: "인덕션 (1,500W)", note: "1구 중강불 조리", watt: 1500, qty: 1, hours: 0.5, checked: false, custom: false },
+        { id: "induction_2000", name: "인덕션 (2,000W)", note: "고화력 조리", watt: 2000, qty: 1, hours: 0.5, checked: false, custom: false },
+        { id: "diesel_heater", name: "무시동히터 (운전 기준)", note: "점화 시 약 100W 상당 · 운전 30~50W", watt: 40, qty: 1, hours: 8, checked: false, custom: false },
+        { id: "rice_cook", name: "전기밥솥 (취사)", note: "취사 약 500W", watt: 500, qty: 1, hours: 0.5, checked: false, custom: false },
+        { id: "rice_warm", name: "전기밥솥 (보온)", note: "보온 유지 약 70W", watt: 70, qty: 1, hours: 4, checked: false, custom: false },
+        { id: "lantern", name: "캠핑랜턴", note: "LED 메인 랜턴", watt: 15, qty: 2, hours: 5, checked: true, custom: false },
+        { id: "phone", name: "휴대폰 충전기", note: "스마트폰 고속 충전", watt: 15, qty: 2, hours: 2, checked: true, custom: false },
+        { id: "laptop", name: "노트북 충전기", note: "USB-C PD 충전", watt: 65, qty: 1, hours: 3, checked: false, custom: false }
+      ];
+
+      let state = {
+        capacity: "600",
+        batteryWh: 1000,
+        lossRate: 15,
+        devices: JSON.parse(JSON.stringify(DEFAULT_DEVICES))
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.devices)) {
+            state.capacity = parsed.capacity || "600";
+            state.batteryWh = Number(parsed.batteryWh) > 0 ? Number(parsed.batteryWh) : 1000;
+            state.lossRate = Number(parsed.lossRate) >= 0 ? Number(parsed.lossRate) : 15;
+            state.devices = parsed.devices;
+          }
+        } catch (e) {
+          // localStorage 접근 불가 시 기본 상태 유지
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 무시
+        }
+      }
+
+      const capacityChips = document.getElementById("capacityChips");
+      const siteNotice = document.getElementById("siteNotice");
+      const offgridBox = document.getElementById("offgridBox");
+      const batteryWhInput = document.getElementById("batteryWh");
+      const lossRateInput = document.getElementById("lossRate");
+      const deviceListEl = document.getElementById("deviceList");
+      const customForm = document.getElementById("customForm");
+      const customNameInput = document.getElementById("customName");
+      const customWattInput = document.getElementById("customWatt");
+      const btnReset = document.getElementById("btnReset");
+
+      const statusBanner = document.getElementById("statusBanner");
+      const totalWattVal = document.getElementById("totalWattVal");
+      const totalAmpVal = document.getElementById("totalAmpVal");
+      const totalWhVal = document.getElementById("totalWhVal");
+      const gaugeTitle = document.getElementById("gaugeTitle");
+      const gaugePercentText = document.getElementById("gaugePercentText");
+      const gaugeFill = document.getElementById("gaugeFill");
+      const offgridResult = document.getElementById("offgridResult");
+      const runtimeText = document.getElementById("runtimeText");
+      const remainWhText = document.getElementById("remainWhText");
+      const selectedCount = document.getElementById("selectedCount");
+      const summaryList = document.getElementById("summaryList");
+
+      function renderCapacityUI() {
+        const buttons = capacityChips.querySelectorAll(".chip-btn");
+        buttons.forEach((btn) => {
+          const isMatch = btn.dataset.cap === String(state.capacity);
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+        });
+
+        const isOffgrid = state.capacity === "offgrid";
+        offgridBox.classList.toggle("show", isOffgrid);
+        offgridResult.classList.toggle("show", isOffgrid);
+
+        if (state.capacity === "600") {
+          siteNotice.innerHTML =
+            "💡 <strong>600W 사이트 주의:</strong> 실제 분전반 차단기는 <strong>220V × 3A(약 660W)</strong> 기준인 곳이 많습니다. 기동 전류를 고려해 80%(480W) 이내로 여유 있게 사용하세요.";
+        } else if (state.capacity === "1000") {
+          siteNotice.innerHTML =
+            "💡 <strong>1,000W 사이트 안내:</strong> 약 4.5A까지 허용됩니다. 팬히터(600W) + 전기요(200W) 동시 사용 시 커피포트·인덕션은 잠시 꺼두세요.";
+        } else if (state.capacity === "2000") {
+          siteNotice.innerHTML =
+            "💡 <strong>2,000W 사이트 안내:</strong> 약 9A까지 여유가 있으나, 릴선 과열 방지를 위해 감겨 있는 전선은 반드시 끝까지 풀어서 사용하세요.";
+        } else {
+          siteNotice.innerHTML =
+            "🔋 <strong>노지/파워뱅크 모드:</strong> 인버터 변환 효율과 배터리 보호를 위해 기본 손실률 15%를 반영하여 실사용 가능 시간을 계산합니다.";
+        }
+      }
+
+      function renderDeviceList() {
+        deviceListEl.innerHTML = "";
+        state.devices.forEach((dev, idx) => {
+          const item = document.createElement("div");
+          item.className = "device-item" + (dev.checked ? " checked" : "");
+
+          const qtyOptions = [1, 2, 3, 4, 5]
+            .map((n) => `<option value="${n}" ${Number(dev.qty) === n ? "selected" : ""}>${n}개</option>`)
+            .join("");
+
+          item.innerHTML = `
+            <div class="device-top">
+              <label class="device-check-label">
+                <input type="checkbox" data-action="toggle" data-idx="${idx}" ${dev.checked ? "checked" : ""} />
+                <span>
+                  ${escapeHtml(dev.name)}
+                  ${dev.note ? `<span class="device-note">${escapeHtml(dev.note)}</span>` : ""}
+                </span>
+              </label>
+              ${
+                dev.custom
+                  ? `<button type="button" class="btn-del" data-action="delete" data-idx="${idx}" aria-label="삭제">삭제</button>`
+                  : ""
+              }
+            </div>
+            <div class="device-controls">
+              <div class="control-cell">
+                <label>수량</label>
+                <select data-action="qty" data-idx="${idx}">
+                  ${qtyOptions}
+                </select>
+              </div>
+              <div class="control-cell">
+                <label>소비전력 (W)</label>
+                <input type="number" min="1" max="5000" step="1" value="${dev.watt}" data-action="watt" data-idx="${idx}" />
+              </div>
+              <div class="control-cell">
+                <label>사용 시간 (h)</label>
+                <input type="number" min="0.1" max="24" step="0.1" value="${dev.hours}" data-action="hours" data-idx="${idx}" />
+              </div>
+            </div>
+          `;
+          deviceListEl.appendChild(item);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatHoursToHM(totalHours) {
+        if (!isFinite(totalHours) || totalHours <= 0) return "0시간 0분";
+        const totalMinutes = Math.floor(totalHours * 60);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return `${h}시간 ${m}분`;
+      }
+
+      function calculateAndRender() {
+        let totalWatt = 0;
+        let totalWh = 0;
+        const activeItems = [];
+
+        state.devices.forEach((dev) => {
+          if (!dev.checked) return;
+          const qty = Math.max(1, Math.min(5, Number(dev.qty) || 1));
+          const watt = Math.max(0, Number(dev.watt) || 0);
+          const hours = Math.max(0, Number(dev.hours) || 0);
+
+          const itemWatt = watt * qty;
+          const itemWh = itemWatt * hours;
+
+          totalWatt += itemWatt;
+          totalWh += itemWh;
+          activeItems.push({
+            name: dev.name,
+            qty,
+            itemWatt,
+            hours,
+            itemWh
+          });
+        });
+
+        const totalAmp = totalWatt / 220;
+        totalWattVal.textContent = `${totalWatt.toLocaleString()}W`;
+        totalAmpVal.textContent = `${totalAmp.toFixed(1)}A`;
+        totalWhVal.textContent = `${Math.round(totalWh).toLocaleString()}Wh`;
+
+        // 요약 리스트 갱신
+        selectedCount.textContent = activeItems.length;
+        if (activeItems.length === 0) {
+          summaryList.innerHTML = `<li style="color: var(--text-sub);">체크된 기기가 없습니다.</li>`;
+        } else {
+          summaryList.innerHTML = activeItems
+            .map(
+              (item) =>
+                `<li><span>${escapeHtml(item.name)} × ${item.qty} (${item.hours}h)</span><strong>${item.itemWatt.toLocaleString()}W</strong></li>`
+            )
+            .join("");
+        }
+
+        // 모드별 게이지 및 상태 판정
+        if (state.capacity === "offgrid") {
+          const batWh = Math.max(100, Number(state.batteryWh) || 1000);
+          const loss = Math.max(0, Math.min(50, Number(state.lossRate) || 0));
+          const usableWh = batWh * (1 - loss / 100);
+
+          // 잔여 배터리 기준 게이지 (설정 시간 사용 후 남는 비율)
+          const remainWh = Math.max(0, usableWh - totalWh);
+          const remainPct = usableWh > 0 ? Math.max(0, Math.min(100, (remainWh / usableWh) * 100)) : 0;
+          const usedPct = usableWh > 0 ? (totalWh / usableWh) * 100 : 0;
+
+          gaugeTitle.textContent = `설정 시간 사용 후 잔여 배터리 (총 사용 가능 ${Math.round(usableWh).toLocaleString()}Wh)`;
+          gaugePercentText.textContent = `잔여 ${remainPct.toFixed(0)}%`;
+          gaugeFill.style.width = `${remainPct}%`;
+
+          if (totalWatt > 0) {
+            const continuousHours = usableWh / totalWatt;
+            runtimeText.textContent = formatHoursToHM(continuousHours);
+          } else {
+            runtimeText.textContent = "기기를 선택하세요";
+          }
+
+          if (totalWh > usableWh) {
+            remainWhText.textContent = `0Wh (${Math.round(totalWh - usableWh).toLocaleString()}Wh 부족)`;
+            remainWhText.style.color = "#fca5a5";
+          } else {
+            remainWhText.textContent = `${Math.round(remainWh).toLocaleString()}Wh 남음`;
+            remainWhText.style.color = "#6ee7b7";
+          }
+
+          statusBanner.className = "status-banner";
+          if (usedPct > 100) {
+            statusBanner.classList.add("status-danger");
+            statusBanner.textContent = "배터리 용량 초과! 사용 시간이나 난방 출력을 줄여주세요";
+            gaugeFill.style.backgroundColor = "var(--danger)";
+            gaugePercentText.style.color = "#fca5a5";
+          } else if (usedPct >= 80) {
+            statusBanner.classList.add("status-warn");
+            statusBanner.textContent = "배터리 잔량이 20% 이하로 떨어집니다";
+            gaugeFill.style.backgroundColor = "var(--warn)";
+            gaugePercentText.style.color = "#fde047";
+          } else {
+            statusBanner.classList.add("status-safe");
+            statusBanner.textContent = "안전 (파워뱅크 용량 여유)";
+            gaugeFill.style.backgroundColor = "var(--safe)";
+            gaugePercentText.style.color = "#6ee7b7";
+          }
+        } else {
+          const capWatt = Number(state.capacity) || 600;
+          const ratio = (totalWatt / capWatt) * 100;
+          const barWidth = Math.min(100, ratio);
+
+          gaugeTitle.textContent = `차단기 안전율 (${capWatt.toLocaleString()}W 기준)`;
+          gaugePercentText.textContent = `${ratio.toFixed(0)}%`;
+          gaugeFill.style.width = `${barWidth}%`;
+
+          statusBanner.className = "status-banner";
+          if (ratio > 100) {
+            statusBanner.classList.add("status-danger");
+            statusBanner.textContent = "동시 사용 시 차단기 내려감 위험";
+            gaugeFill.style.backgroundColor = "var(--danger)";
+            gaugePercentText.style.color = "#fca5a5";
+          } else if (ratio >= 80) {
+            statusBanner.classList.add("status-warn");
+            statusBanner.textContent = "차단기 용량에 근접했어요";
+            gaugeFill.style.backgroundColor = "var(--warn)";
+            gaugePercentText.style.color = "#fde047";
+          } else {
+            statusBanner.classList.add("status-safe");
+            statusBanner.textContent = "안전";
+            gaugeFill.style.backgroundColor = "var(--safe)";
+            gaugePercentText.style.color = "#6ee7b7";
+          }
+        }
+      }
+
+      // 이벤트 바인딩
+      capacityChips.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip-btn");
+        if (!btn) return;
+        state.capacity = btn.dataset.cap;
+        saveState();
+        renderCapacityUI();
+        calculateAndRender();
+      });
+
+      batteryWhInput.addEventListener("input", () => {
+        state.batteryWh = Number(batteryWhInput.value) || 1000;
+        saveState();
+        calculateAndRender();
+      });
+
+      lossRateInput.addEventListener("input", () => {
+        state.lossRate = Number(lossRateInput.value);
+        saveState();
+        calculateAndRender();
+      });
+
+      deviceListEl.addEventListener("change", (e) => {
+        const target = e.target;
+        const idx = Number(target.dataset.idx);
+        const action = target.dataset.action;
+        if (isNaN(idx) || !state.devices[idx]) return;
+
+        if (action === "toggle") {
+          state.devices[idx].checked = target.checked;
+          renderDeviceList();
+        } else if (action === "qty") {
+          state.devices[idx].qty = Number(target.value) || 1;
+        } else if (action === "watt") {
+          state.devices[idx].watt = Math.max(1, Number(target.value) || 1);
+        } else if (action === "hours") {
+          state.devices[idx].hours = Math.max(0.1, Number(target.value) || 0.1);
+        }
+        saveState();
+        calculateAndRender();
+      });
+
+      deviceListEl.addEventListener("input", (e) => {
+        const target = e.target;
+        const idx = Number(target.dataset.idx);
+        const action = target.dataset.action;
+        if (isNaN(idx) || !state.devices[idx]) return;
+
+        if (action === "watt") {
+          state.devices[idx].watt = Math.max(0, Number(target.value) || 0);
+          saveState();
+          calculateAndRender();
+        } else if (action === "hours") {
+          state.devices[idx].hours = Math.max(0, Number(target.value) || 0);
+          saveState();
+          calculateAndRender();
+        }
+      });
+
+      deviceListEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action='delete']");
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (!isNaN(idx)) {
+          state.devices.splice(idx, 1);
+          saveState();
+          renderDeviceList();
+          calculateAndRender();
+        }
+      });
+
+      customForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = customNameInput.value.trim();
+        const watt = Number(customWattInput.value);
+        if (!name || !watt || watt <= 0) return;
+
+        state.devices.push({
+          id: "custom_" + Date.now(),
+          name: name,
+          note: "직접 추가한 기기",
+          watt: Math.round(watt),
+          qty: 1,
+          hours: 2,
+          checked: true,
+          custom: true
+        });
+
+        customNameInput.value = "";
+        customWattInput.value = "";
+        saveState();
+        renderDeviceList();
+        calculateAndRender();
+      });
+
+      btnReset.addEventListener("click", () => {
+        state = {
+          capacity: "600",
+          batteryWh: 1000,
+          lossRate: 15,
+          devices: JSON.parse(JSON.stringify(DEFAULT_DEVICES))
+        };
+        batteryWhInput.value = state.batteryWh;
+        lossRateInput.value = state.lossRate;
+        saveState();
+        renderCapacityUI();
+        renderDeviceList();
+        calculateAndRender();
+      });
+
+      // 초기 실행
+      loadState();
+      batteryWhInput.value = state.batteryWh;
+      lossRateInput.value = state.lossRate;
+      renderCapacityUI();
+      renderDeviceList();
+      calculateAndRender();
+    })();
+  </script>
+</body>
+</html>
